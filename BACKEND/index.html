@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YOLO Detection Tester</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f5f5f3;
+      color: #1a1a1a;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: #fff;
+      border: 0.5px solid rgba(0,0,0,0.12);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .card-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #888;
+      margin-bottom: 12px;
+    }
+
+    .field { margin-bottom: 12px; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 14px;
+      border: 0.5px solid rgba(0,0,0,0.18);
+      border-radius: 8px;
+      background: #fafaf9;
+      color: #1a1a1a;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus,
+    input[type="password"]:focus {
+      border-color: rgba(0,0,0,0.4);
+      background: #fff;
+    }
+
+    .drop-zone {
+      border: 1.5px dashed rgba(0,0,0,0.15);
+      border-radius: 10px;
+      padding: 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      background: #fafaf9;
+    }
+
+    .drop-zone:hover, .drop-zone.drag-over {
+      background: #f0f0ee;
+      border-color: rgba(0,0,0,0.3);
+    }
+
+    .drop-zone p {
+      font-size: 14px;
+      color: #888;
+      margin-bottom: 8px;
+    }
+
+    .drop-zone span {
+      font-size: 12px;
+      color: #aaa;
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .preview-item {
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 0.5px solid rgba(0,0,0,0.1);
+    }
+
+    .preview-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .preview-item .remove-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.55);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .file-count {
+      font-size: 12px;
+      color: #888;
+      margin-top: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 20px;
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 8px;
+      border: 0.5px solid rgba(0,0,0,0.18);
+      background: #1a1a1a;
+      color: #fff;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      width: 100%;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    .btn:hover { opacity: 0.85; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .result-card {
+      background: #fff;
+      border: 0.5px solid rgba(0,0,0,0.12);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 0.5px solid rgba(0,0,0,0.08);
+      background: #fafaf9;
+    }
+
+    .result-filename {
+      font-size: 13px;
+      font-weight: 500;
+      color: #1a1a1a;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 70%;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 20px;
+      background: #eaf3de;
+      color: #3b6d11;
+    }
+
+    .badge.none {
+      background: #f1efe8;
+      color: #5f5e5a;
+    }
+
+    .detection-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      border-bottom: 0.5px solid rgba(0,0,0,0.05);
+      font-size: 13px;
+    }
+
+    .detection-row:last-child { border-bottom: none; }
+
+    .det-class { font-weight: 500; color: #1a1a1a; }
+    .det-conf { color: #888; font-size: 12px; }
+
+    .det-bbox {
+      font-family: monospace;
+      font-size: 11px;
+      color: #aaa;
+    }
+
+    .conf-bar-wrap {
+      width: 80px;
+      height: 4px;
+      background: rgba(0,0,0,0.08);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .conf-bar {
+      height: 100%;
+      background: #639922;
+      border-radius: 2px;
+    }
+
+    .error-box {
+      background: #fcebeb;
+      border: 0.5px solid #f09595;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #a32d2d;
+      margin-bottom: 10px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem;
+      color: #aaa;
+      font-size: 13px;
+    }
+
+    #hidden-input { display: none; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <h1>YOLO detection tester</h1>
+  <p class="subtitle">Send images to your API and see what gets detected.</p>
+
+  <div class="card">
+    <p class="card-label">Configuration</p>
+    <div class="field">
+      <label for="api-url">API URL</label>
+      <input type="text" id="api-url" placeholder="https://your-username-yolo-detection-api.hf.space/detect" />
+    </div>
+    <div class="field">
+      <label for="api-key">API key</label>
+      <input type="password" id="api-key" placeholder="your-secret-key-here" />
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="card-label">Images <span style="font-weight:400;text-transform:none;letter-spacing:0">(up to 10)</span></p>
+
+    <div class="drop-zone" id="drop-zone">
+      <p>Drop images here or click to browse</p>
+      <span>JPG, PNG, WEBP supported</span>
+    </div>
+    <input type="file" id="hidden-input" accept="image/*" multiple />
+
+    <div class="preview-grid" id="preview-grid"></div>
+    <p class="file-count" id="file-count"></p>
+
+    <button class="btn" id="run-btn" style="margin-top:16px;">
+      <div class="spinner" id="spinner"></div>
+      <span id="btn-label">Run detection</span>
+    </button>
+  </div>
+
+  <div id="results-area"></div>
+
+</div>
+
+<script>
+  const dropZone = document.getElementById('drop-zone');
+  const hiddenInput = document.getElementById('hidden-input');
+  const previewGrid = document.getElementById('preview-grid');
+  const fileCount = document.getElementById('file-count');
+  const runBtn = document.getElementById('run-btn');
+  const spinner = document.getElementById('spinner');
+  const btnLabel = document.getElementById('btn-label');
+  const resultsArea = document.getElementById('results-area');
+
+  let files = [];
+
+  dropZone.addEventListener('click', () => hiddenInput.click());
+
+  dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+  });
+
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    addFiles([...e.dataTransfer.files]);
+  });
+
+  hiddenInput.addEventListener('change', () => {
+    addFiles([...hiddenInput.files]);
+    hiddenInput.value = '';
+  });
+
+  function addFiles(newFiles) {
+    const imageFiles = newFiles.filter(f => f.type.startsWith('image/'));
+    const combined = [...files, ...imageFiles];
+    if (combined.length > 10) {
+      alert('Maximum 10 images allowed.');
+      files = combined.slice(0, 10);
+    } else {
+      files = combined;
+    }
+    renderPreviews();
+  }
+
+  function renderPreviews() {
+    previewGrid.innerHTML = '';
+    files.forEach((file, i) => {
+      const url = URL.createObjectURL(file);
+      const item = document.createElement('div');
+      item.className = 'preview-item';
+      item.innerHTML = `<img src="${url}" alt="${file.name}" /><button class="remove-btn" data-i="${i}">✕</button>`;
+      previewGrid.appendChild(item);
+    });
+    fileCount.textContent = files.length > 0 ? `${files.length} image${files.length > 1 ? 's' : ''} selected` : '';
+    previewGrid.querySelectorAll('.remove-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        files.splice(parseInt(btn.dataset.i), 1);
+        renderPreviews();
+      });
+    });
+  }
+
+  runBtn.addEventListener('click', async () => {
+    const url = document.getElementById('api-url').value.trim();
+    const key = document.getElementById('api-key').value.trim();
+
+    if (!url) { alert('Please enter your API URL.'); return; }
+    if (!key) { alert('Please enter your API key.'); return; }
+    if (files.length === 0) { alert('Please select at least one image.'); return; }
+
+    setLoading(true);
+    resultsArea.innerHTML = '';
+
+    const formData = new FormData();
+    files.forEach(f => formData.append('images', f));
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'X-Api-Key': key },
+        body: formData,
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        showError(`Server returned ${res.status}: ${errText}`);
+        return;
+      }
+
+      const data = await res.json();
+      renderResults(data.results);
+    } catch (err) {
+      showError(`Request failed: ${err.message}`);
+    } finally {
+      setLoading(false);
+    }
+  });
+
+  function setLoading(on) {
+    runBtn.disabled = on;
+    spinner.style.display = on ? 'block' : 'none';
+    btnLabel.textContent = on ? 'Running...' : 'Run detection';
+  }
+
+  function showError(msg) {
+    resultsArea.innerHTML = `<div class="error-box">${msg}</div>`;
+  }
+
+  function renderResults(results) {
+    if (!results || results.length === 0) {
+      resultsArea.innerHTML = '<div class="empty-state">No results returned.</div>';
+      return;
+    }
+
+    resultsArea.innerHTML = `<p style="font-size:11px;font-weight:500;letter-spacing:0.07em;text-transform:uppercase;color:#888;margin-bottom:12px;">Results</p>`;
+
+    results.forEach(r => {
+      const card = document.createElement('div');
+      card.className = 'result-card';
+
+      const count = r.total_detections;
+      const badgeClass = count === 0 ? 'badge none' : 'badge';
+      const badgeText = count === 0 ? 'nothing detected' : `${count} detected`;
+
+      let rows = '';
+      if (r.detections && r.detections.length > 0) {
+        rows = r.detections.map(d => {
+          const conf = Math.round(d.confidence * 100);
+          const bb = d.bbox;
+          return `
+            <div class="detection-row">
+              <div>
+                <div class="det-class">${d.class_name}</div>
+                <div class="det-bbox">x1:${Math.round(bb.x1)} y1:${Math.round(bb.y1)} x2:${Math.round(bb.x2)} y2:${Math.round(bb.y2)}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div class="conf-bar-wrap"><div class="conf-bar" style="width:${conf}%"></div></div>
+                <div class="det-conf">${conf}%</div>
+              </div>
+            </div>`;
+        }).join('');
+      } else {
+        rows = `<div class="detection-row" style="color:#aaa;font-size:13px;">No objects detected in this image.</div>`;
+      }
+
+      card.innerHTML = `
+        <div class="result-header">
+          <div class="result-filename">${r.filename}</div>
+          <div class="${badgeClass}">${badgeText}</div>
+        </div>
+        ${rows}
+      `;
+      resultsArea.appendChild(card);
+    });
+  }
+</script>
+</body>
+</html>

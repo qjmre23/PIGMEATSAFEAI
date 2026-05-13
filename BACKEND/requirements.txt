@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+ultralytics
+pillow
+python-multipart
+openai
+motor
+httpx
+python-dotenv
